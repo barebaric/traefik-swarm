@@ -28,6 +28,42 @@ What you'll have when you are done:
 If you don't want or need any of these services, just remove them from docker-compose.yml.
 With all these services combined, I believe you are well set-up for deploying your app stack.
 
+## Protected-host Basic auth at the edge
+
+The optional `myswarm-edge-auth` forwarder lets the edge terminate TLS and
+enforce HTTP Basic authentication for hostnames whose destinations should not
+be exposed directly. It is separate from the `myswarm-edge` TCP passthrough
+forwarder so changing protected-host rules or credentials only recreates the
+auth forwarder.
+
+Configuration comes from two required GitHub Actions repository secrets, mapped
+into the stack by `.github/workflows/deploy.yml`:
+
+- `EDGE_PROTECTED_RULE` — a complete Traefik HTTP router rule expression (for
+  example built from `Host` and `Path` matchers). Requests matching it are
+  served by the `myswarm-edge-auth` router, which terminates TLS with the `le`
+  certificate resolver, applies the `edge-basic-auth` middleware, and forwards
+  HTTPS to `EDGE_BACKEND_HOST:443` preserving the original Host header.
+- `EDGE_BASIC_AUTH_USERS` — a one-way Basic-auth user/hash list (crypt-style
+  hashes, never plaintext). Compose and the deploy workflow fail closed when
+  either secret is missing or empty.
+
+A protected hostname must be removed from the `EDGE_TLS_RULE` passthrough list
+at the same time it is added to `EDGE_PROTECTED_RULE`, so the TCP router does
+not claim its SNI; keep it in `EDGE_HTTP_HOST` so port 80 still redirects to
+HTTPS. Changing `EDGE_TLS_RULE` briefly recreates the shared `myswarm-edge`
+forwarder; changes to `EDGE_PROTECTED_RULE` or `EDGE_BASIC_AUTH_USERS` recreate
+only `myswarm-edge-auth`. Never commit secret values or host-specific rule
+values to this repository.
+
+### Rollback
+
+Restore the previous `EDGE_PROTECTED_RULE`, `EDGE_BASIC_AUTH_USERS` and
+`EDGE_TLS_RULE` repository secrets (and the previous `docker-compose.yml`
+commit if needed), then redeploy `.github/workflows/deploy.yml`. Restoring the
+hostname to `EDGE_TLS_RULE` and removing it from `EDGE_PROTECTED_RULE` returns
+it to the passthrough path.
+
 # Getting started
 
 I actually recommend that you fork this repository, as it allows you to

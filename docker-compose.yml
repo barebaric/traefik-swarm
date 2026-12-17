@@ -139,6 +139,40 @@ services:
         - traefik.http.routers.registry-http.middlewares=https5000-redirect
         - traefik.http.routers.registry-http.service=registry
 
+  # Protected-host forwarder: terminates TLS at the edge for hostnames matched
+  # by EDGE_PROTECTED_RULE, enforces HTTP Basic auth from EDGE_BASIC_AUTH_USERS,
+  # and forwards HTTPS to EDGE_BACKEND_HOST:443 preserving the original Host
+  # header. Kept separate from myswarm-edge so auth rule/credential changes
+  # only recreate this service.
+  myswarm-edge-auth:
+    image: alpine/socat:latest
+    entrypoint:
+      - sh
+      - -c
+    command:
+      - |
+        exec socat tcp-listen:443,fork,reuseaddr \
+          tcp-connect:$${EDGE_BACKEND_HOST:?}:443
+    environment:
+      - EDGE_BACKEND_HOST=${EDGE_BACKEND_HOST?Variable not set}
+    networks:
+      - traefik-public
+    deploy:
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=traefik-public
+        - traefik.constraint-label=traefik-public
+        - traefik.http.routers.myswarm-edge-auth.rule=${EDGE_PROTECTED_RULE:?Variable not set}
+        - traefik.http.routers.myswarm-edge-auth.entrypoints=https
+        - traefik.http.routers.myswarm-edge-auth.tls=true
+        - traefik.http.routers.myswarm-edge-auth.tls.certresolver=le
+        - traefik.http.routers.myswarm-edge-auth.middlewares=edge-basic-auth
+        - traefik.http.routers.myswarm-edge-auth.service=myswarm-edge-auth
+        - traefik.http.middlewares.edge-basic-auth.basicauth.users=${EDGE_BASIC_AUTH_USERS:?Variable not set}
+        - traefik.http.services.myswarm-edge-auth.loadbalancer.server.port=443
+        - traefik.http.services.myswarm-edge-auth.loadbalancer.server.scheme=https
+        - traefik.http.services.myswarm-edge-auth.loadbalancer.passhostheader=true
+
   # ACME HTTP-01 for the home lab's edge: Let's Encrypt validates over
   # port 80 (TLS-ALPN is not passable through a traefik edge - it
   # hijacks the acme-tls/1 ALPN). High-priority path rule so it wins

@@ -17,6 +17,21 @@ jobs:
     - name: Checkout master
       uses: actions/checkout@v5
 
+    - name: Check required protected-host secrets
+      env:
+        ENVFILE_EDGE_PROTECTED_RULE: ${{ secrets.EDGE_PROTECTED_RULE }}
+        ENVFILE_EDGE_BASIC_AUTH_USERS: ${{ secrets.EDGE_BASIC_AUTH_USERS }}
+      run: |
+        set -euo pipefail
+        test -n "$ENVFILE_EDGE_PROTECTED_RULE" || {
+          echo "Required secret EDGE_PROTECTED_RULE is missing or empty" >&2
+          exit 1
+        }
+        test -n "$ENVFILE_EDGE_BASIC_AUTH_USERS" || {
+          echo "Required secret EDGE_BASIC_AUTH_USERS is missing or empty" >&2
+          exit 1
+        }
+
     - name: Make envfile for Traefik
       env:
         ENVFILE_TAG: ${{ github.sha }}
@@ -33,6 +48,8 @@ jobs:
         ENVFILE_EDGE_BACKEND_HOST: ${{ secrets.EDGE_BACKEND_HOST }}
         ENVFILE_EDGE_TLS_RULE: ${{ secrets.EDGE_TLS_RULE }}
         ENVFILE_EDGE_HTTP_HOST: ${{ secrets.EDGE_HTTP_HOST }}
+        ENVFILE_EDGE_PROTECTED_RULE: ${{ secrets.EDGE_PROTECTED_RULE }}
+        ENVFILE_EDGE_BASIC_AUTH_USERS: ${{ secrets.EDGE_BASIC_AUTH_USERS }}
         ENVFILE_DOH_ADMIN_PASSWORD: ${{ secrets.DOH_ADMIN_PASSWORD }}
         ENVFILE_KEYCLOAK_ADMIN_USERNAME: ${{ secrets.KEYCLOAK_ADMIN_USERNAME }}
         ENVFILE_KEYCLOAK_ADMIN_PASSWORD: ${{ secrets.KEYCLOAK_ADMIN_PASSWORD }}
