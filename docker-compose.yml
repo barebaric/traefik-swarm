@@ -167,7 +167,16 @@ services:
         - traefik.http.routers.myswarm-edge-auth.tls=true
         - traefik.http.routers.myswarm-edge-auth.tls.certresolver=le
         - traefik.http.routers.myswarm-edge-auth.middlewares=edge-basic-auth
+        - traefik.http.routers.myswarm-edge-auth.priority=1
         - traefik.http.routers.myswarm-edge-auth.service=myswarm-edge-auth
+        # Capability-token webhook endpoints stay reachable without Basic auth
+        # (the application authenticates each request with its own token/credential).
+        - traefik.http.routers.myswarm-edge-webhooks.rule=${EDGE_WEBHOOK_RULE:?Variable not set}
+        - traefik.http.routers.myswarm-edge-webhooks.entrypoints=https
+        - traefik.http.routers.myswarm-edge-webhooks.tls=true
+        - traefik.http.routers.myswarm-edge-webhooks.tls.certresolver=le
+        - traefik.http.routers.myswarm-edge-webhooks.priority=100
+        - traefik.http.routers.myswarm-edge-webhooks.service=myswarm-edge-auth
         - traefik.http.middlewares.edge-basic-auth.basicauth.users=${EDGE_BASIC_AUTH_USERS:?Variable not set}
         - traefik.http.services.myswarm-edge-auth.loadbalancer.server.port=443
         - traefik.http.services.myswarm-edge-auth.loadbalancer.server.scheme=https

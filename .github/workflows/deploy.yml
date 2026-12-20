@@ -21,6 +21,8 @@ jobs:
       env:
         ENVFILE_EDGE_PROTECTED_RULE: ${{ secrets.EDGE_PROTECTED_RULE }}
         ENVFILE_EDGE_BASIC_AUTH_USERS: ${{ secrets.EDGE_BASIC_AUTH_USERS }}
+        ENVFILE_EDGE_WEBHOOK_RULE: ${{ secrets.EDGE_WEBHOOK_RULE }}
+        ENVFILE_EDGE_WEBHOOK_RULE: ${{ secrets.EDGE_WEBHOOK_RULE }}
       run: |
         set -euo pipefail
         test -n "$ENVFILE_EDGE_PROTECTED_RULE" || {
@@ -29,6 +31,10 @@ jobs:
         }
         test -n "$ENVFILE_EDGE_BASIC_AUTH_USERS" || {
           echo "Required secret EDGE_BASIC_AUTH_USERS is missing or empty" >&2
+          exit 1
+        }
+        test -n "$ENVFILE_EDGE_WEBHOOK_RULE" || {
+          echo "Required secret EDGE_WEBHOOK_RULE is missing or empty" >&2
           exit 1
         }
 
